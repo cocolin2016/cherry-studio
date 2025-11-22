@@ -136,12 +136,43 @@ export async function callMCPTool(
   modelName?: string
 ): Promise<MCPCallToolResponse> {
   logger.info(`Calling Tool: ${toolResponse.tool.serverName} ${toolResponse.tool.name}`, toolResponse.tool)
+
+  // eidanlin: 调试日志 - 步骤4: 工具调用开始
+  logger.info('eidanlin: [步骤4-1] 开始调用MCP工具', {
+    toolId: toolResponse.tool.id,
+    toolName: toolResponse.tool.name,
+    serverName: toolResponse.tool.serverName,
+    arguments: toolResponse.arguments,
+    topicId,
+    modelName
+  })
+
   try {
     const server = getMcpServerByTool(toolResponse.tool)
 
+    // eidanlin: 调试日志 - 步骤4: 找到的服务器信息
+    logger.info('eidanlin: [步骤4-2] 找到MCP服务器', {
+      serverId: server?.id,
+      serverName: server?.name,
+      serverFound: !!server
+    })
+
     if (!server) {
+      // eidanlin: 调试日志 - 步骤4: 服务器未找到
+      logger.error('eidanlin: [步骤4-ERROR] MCP服务器未找到', {
+        serverName: toolResponse.tool.serverName,
+        toolName: toolResponse.tool.name
+      })
       throw new Error(`Server not found: ${toolResponse.tool.serverName}`)
     }
+
+    // eidanlin: 调试日志 - 步骤4: 准备调用工具
+    logger.info('eidanlin: [步骤4-3] 准备通过IPC调用工具', {
+      server: { id: server.id, name: server.name },
+      toolName: toolResponse.tool.name,
+      args: toolResponse.arguments,
+      callId: toolResponse.id
+    })
 
     const resp = await window.api.mcp.callTool(
       {
@@ -152,6 +183,14 @@ export async function callMCPTool(
       },
       topicId ? currentSpan(topicId, modelName)?.spanContext() : undefined
     )
+
+    // eidanlin: 调试日志 - 步骤4: 工具调用成功
+    logger.info('eidanlin: [步骤4-4] 工具调用成功', {
+      toolName: toolResponse.tool.name,
+      isError: resp.isError,
+      contentLength: resp.content?.length,
+      contentPreview: JSON.stringify(resp.content).substring(0, 200)
+    })
     if (toolResponse.tool.serverName === BuiltinMCPServerNames.mcpAutoInstall) {
       if (resp.data) {
         const mcpServer: MCPServer = {
@@ -173,6 +212,13 @@ export async function callMCPTool(
     logger.info(`Tool called: ${toolResponse.tool.serverName} ${toolResponse.tool.name}`, resp)
     return resp
   } catch (e) {
+    // eidanlin: 调试日志 - 步骤4: 工具调用失败
+    logger.error('eidanlin: [步骤4-ERROR] 工具调用失败', {
+      toolName: toolResponse.tool.name,
+      serverName: toolResponse.tool.serverName,
+      error: e instanceof Error ? e.message : String(e),
+      stack: e instanceof Error ? e.stack : undefined
+    })
     logger.error(`Error calling Tool: ${toolResponse.tool.serverName} ${toolResponse.tool.name}`, e as Error)
     return Promise.resolve({
       isError: true,

@@ -117,6 +117,18 @@ function createToolHandlingTransform(
           if (createdChunk.tool_calls && createdChunk.tool_calls.length > 0) {
             hasToolCalls = true
 
+            // eidanlin: 调试日志 - 步骤4: AI模型决定调用工具
+            logger.info('eidanlin: [步骤4-0] AI模型决定调用工具 (Function Call)', {
+              toolCallsCount: createdChunk.tool_calls.length,
+              toolCalls: createdChunk.tool_calls.map(tc => ({
+                id: tc.id,
+                name: 'function' in tc ? tc.function?.name : ('name' in tc ? tc.name : 'unknown'),
+                arguments: 'function' in tc ? tc.function?.arguments : ('arguments' in tc ? tc.arguments : undefined)
+              })),
+              availableMcpToolsCount: mcpTools.length,
+              availableMcpTools: mcpTools.map(t => ({ id: t.id, name: t.name, serverName: t.serverName }))
+            })
+
             for (const toolCall of createdChunk.tool_calls) {
               toolCalls.push(toolCall)
 
@@ -147,6 +159,18 @@ function createToolHandlingTransform(
           // 2. 处理Tool Use方式的工具调用
           if (createdChunk.tool_use_responses && createdChunk.tool_use_responses.length > 0) {
             hasToolUseResponses = true
+
+            // eidanlin: 调试日志 - 步骤4: AI模型决定调用工具 (Tool Use)
+            logger.info('eidanlin: [步骤4-0] AI模型决定调用工具 (Tool Use)', {
+              toolUseResponsesCount: createdChunk.tool_use_responses.length,
+              toolUseResponses: createdChunk.tool_use_responses.map(tr => ({
+                id: tr.id,
+                toolName: tr.tool?.name,
+                arguments: tr.arguments
+              })),
+              availableMcpToolsCount: mcpTools.length,
+              availableMcpTools: mcpTools.map(t => ({ id: t.id, name: t.name, serverName: t.serverName }))
+            })
             for (const toolUseResponse of createdChunk.tool_use_responses) {
               toolUseResponses.push(toolUseResponse)
               const executionPromise = (async () => {

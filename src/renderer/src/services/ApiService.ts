@@ -54,7 +54,25 @@ export async function fetchMcpTools(assistant: Assistant) {
   const activedMcpServers = allMcpServers.filter((s) => s.isActive)
   const assistantMcpServers = assistant.mcpServers || []
 
+  // eidanlin: 调试日志 - 步骤3: 过滤MCP服务器
+  console.log('eidanlin: [步骤3-1] MCP服务器过滤开始 ⭐️⭐️⭐️ 函数被调用', {
+    timestamp: new Date().toISOString(),
+    callStack: new Error().stack?.split('\n').slice(2, 5).join('\n'),
+    allMcpServersCount: allMcpServers.length,
+    allMcpServers: allMcpServers.map(s => ({ id: s.id, name: s.name, isActive: s.isActive })),
+    activedMcpServersCount: activedMcpServers.length,
+    activedMcpServers: activedMcpServers.map(s => ({ id: s.id, name: s.name })),
+    assistantMcpServersCount: assistantMcpServers.length,
+    assistantMcpServers: assistantMcpServers.map(s => ({ id: s.id, name: s.name }))
+  })
+
   const enabledMCPs = activedMcpServers.filter((server) => assistantMcpServers.some((s) => s.id === server.id))
+
+  // eidanlin: 调试日志 - 步骤3: 最终启用的MCP服务器
+  console.log('eidanlin: [步骤3-2] 最终启用的MCP服务器', {
+    enabledMCPsCount: enabledMCPs.length,
+    enabledMCPs: enabledMCPs.map(s => ({ id: s.id, name: s.name, disabledTools: s.disabledTools }))
+  })
 
   if (enabledMCPs && enabledMCPs.length > 0) {
     try {
@@ -72,9 +90,27 @@ export async function fetchMcpTools(assistant: Assistant) {
         .filter((result): result is PromiseFulfilledResult<MCPTool[]> => result.status === 'fulfilled')
         .map((result) => result.value)
         .flat()
+
+      // eidanlin: 调试日志 - 步骤3: 获取到的所有工具
+      console.log('eidanlin: [步骤3-3] 获取到的所有MCP工具', {
+        mcpToolsCount: mcpTools.length,
+        mcpTools: mcpTools.map(t => ({
+          id: t.id,
+          name: t.name,
+          serverName: t.serverName,
+          description: t.description?.substring(0, 100) // 只显示前100字符
+        }))
+      })
     } catch (toolError) {
       logger.error('Error fetching MCP tools:', toolError as Error)
     }
+  } else {
+    // eidanlin: 调试日志 - 步骤3: 没有启用的MCP服务器
+    console.log('eidanlin: [步骤3-0] 没有启用的MCP服务器', {
+      assistantId: assistant.id,
+      assistantName: assistant.name,
+      reason: enabledMCPs.length === 0 ? '过滤后没有可用服务器' : '未知原因'
+    })
   }
   return mcpTools
 }
